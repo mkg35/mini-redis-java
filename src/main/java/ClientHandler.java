@@ -1,16 +1,18 @@
 import java.io.*;
 import java.net.Socket;
-import java.util.HashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.Lock;
 
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
     private final ConcurrentHashMap<String, CacheEntry> veriTabani;
+    private final Lock lock;
 
-    public ClientHandler(Socket clientSocket, ConcurrentHashMap<String, CacheEntry> veriTabani) {
+    public ClientHandler(Socket clientSocket, ConcurrentHashMap<String, CacheEntry> veriTabani,Lock lock) {
         this.clientSocket = clientSocket;
         this.veriTabani = veriTabani;
+        this.lock = lock;
     }
 
     public void run() {
@@ -87,10 +89,13 @@ public class ClientHandler implements Runnable {
                             else{
                                 String key = parcalar[1];
 
-                                synchronized (veriTabani){
+                                int newNumber;
+                                lock.lock();
+
+                                try {
                                     CacheEntry oldValue = veriTabani.get(key);
 
-                                    int newNumber;
+
                                     Long oldExpire = null;
 
                                     if(oldValue == null || oldValue.isExpired()){
@@ -105,8 +110,11 @@ public class ClientHandler implements Runnable {
                                     CacheEntry newRegister = new CacheEntry(String.valueOf(newNumber),oldExpire);
                                     veriTabani.put(key,newRegister);
 
-                                    out.print(":"+newNumber+"\r\n");
                                 }
+                                finally {
+                                    lock.unlock();
+                                }
+                                out.print(":"+newNumber+"\r\n");
                             }
                         }
                         else if (parcalar[0].equalsIgnoreCase("EXPIRE")){
