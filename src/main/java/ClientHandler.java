@@ -1,18 +1,15 @@
 import java.io.*;
 import java.net.Socket;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.locks.Lock;
 
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
     private final ConcurrentHashMap<String, CacheEntry> veriTabani;
-    private final Lock lock;
 
-    public ClientHandler(Socket clientSocket, ConcurrentHashMap<String, CacheEntry> veriTabani,Lock lock) {
+    public ClientHandler(Socket clientSocket, ConcurrentHashMap<String, CacheEntry> veriTabani) {
         this.clientSocket = clientSocket;
         this.veriTabani = veriTabani;
-        this.lock = lock;
     }
 
     public void run() {
@@ -89,32 +86,18 @@ public class ClientHandler implements Runnable {
                             else{
                                 String key = parcalar[1];
 
-                                int newNumber;
-                                lock.lock();
-
-                                try {
-                                    CacheEntry oldValue = veriTabani.get(key);
-
-
-                                    Long oldExpire = null;
-
+                                CacheEntry sonuc = veriTabani.compute(key, (k, oldValue)
+                                -> {
                                     if(oldValue == null || oldValue.isExpired()){
-                                        newNumber = 1;
-                                    }
-                                    else {
-                                        newNumber = Integer.parseInt(oldValue.getValue());
-                                        newNumber++;
-                                        oldExpire = oldValue.getExpireAt();
-                                    }
-
-                                    CacheEntry newRegister = new CacheEntry(String.valueOf(newNumber),oldExpire);
-                                    veriTabani.put(key,newRegister);
-
+                                    return new CacheEntry("1",null);
                                 }
-                                finally {
-                                    lock.unlock();
-                                }
-                                out.print(":"+newNumber+"\r\n");
+                                else {
+                                    int newNumber = Integer.parseInt(oldValue.getValue()) + 1;
+
+                                    return new CacheEntry(String.valueOf(newNumber), oldValue.getExpireAt());
+                                }});
+
+                                    out.print(":" + sonuc.getValue() + "\r\n");
                             }
                         }
                         else if (parcalar[0].equalsIgnoreCase("EXPIRE")){
