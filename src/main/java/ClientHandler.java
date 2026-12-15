@@ -21,7 +21,7 @@ public class ClientHandler implements Runnable {
         ) {
             String clientMessage;
             while ((clientMessage = in.readLine()) != null) {
-                System.out.println("Okunan Satır: " + clientMessage);
+                // System.out.println("Okunan Satır: " + clientMessage);
                 if (clientMessage.startsWith("*")) {
                     int elementNumber = Integer.parseInt(clientMessage.substring(1));
                     String[] parcalar = new String[elementNumber];
