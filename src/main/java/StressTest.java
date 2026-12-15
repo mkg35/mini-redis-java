@@ -13,7 +13,7 @@ public class StressTest {
         int toplamIstek = 100;
         long startTime = System.currentTimeMillis();
 
-        System.out.println("Saldiri basliyor"+ toplamIstek+"adet INCR komutu atilacak.");
+        System.out.println("Saldiri basliyor: "+ (toplamIstek * 100) +" adet INCR komutu atilacak.");
 
         for (int i=0;i<toplamIstek;i++){
             saldiriTimi.execute(() -> {

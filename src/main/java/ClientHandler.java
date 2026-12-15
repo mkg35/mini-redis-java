@@ -39,7 +39,7 @@ public class ClientHandler implements Runnable {
                             } else {
                                 CacheEntry value = new CacheEntry(parcalar[2],null );
                                 veriTabani.put(parcalar[1],value);
-                                out.print("+Kaydedildi.\r\n");
+                                out.print("+OK\r\n");
                             }
 
                         } else if (parcalar[0].equalsIgnoreCase("Get")) {
