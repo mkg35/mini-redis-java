@@ -1,15 +1,18 @@
 import java.io.*;
 import java.net.Socket;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
     private final ConcurrentHashMap<String, CacheEntry> veriTabani;
+    private ConcurrentHashMap<String, AtomicLong> sayaclar;
 
-    public ClientHandler(Socket clientSocket, ConcurrentHashMap<String, CacheEntry> veriTabani) {
+    public ClientHandler(Socket clientSocket, ConcurrentHashMap<String, CacheEntry> veriTabani, ConcurrentHashMap<String, AtomicLong> sayaclar) {
         this.clientSocket = clientSocket;
         this.veriTabani = veriTabani;
+        this.sayaclar = sayaclar;
     }
 
     public void run() {
@@ -47,20 +50,28 @@ public class ClientHandler implements Runnable {
                                 throw new InvalidCommandException("Get komutu icin eksik arguman!");
                             }
                             else {
-                                CacheEntry sonuc = veriTabani.get(parcalar[1]);
-                                if (sonuc == null){
-                                    out.print("$-1\r\n");
+                                AtomicLong sayac = sayaclar.get(parcalar[1]);
+                                if (sayac!= null){
+                                    String deger = String.valueOf(sayac.get());
+                                    out.print("$"+deger.length()+"\r\n"+deger+"\r\n");
                                 }
-                                else {
-                                    if(sonuc.isExpired()){
-                                        veriTabani.remove(parcalar[1]);
+                                else{
+                                    CacheEntry sonuc = veriTabani.get(parcalar[1]);
+                                    if (sonuc == null){
                                         out.print("$-1\r\n");
                                     }
                                     else {
-                                        String value = sonuc.getValue();
-                                        out.print("$" + value.length() + "\r\n" + value + "\r\n");
+                                        if(sonuc.isExpired()){
+                                            veriTabani.remove(parcalar[1]);
+                                            out.print("$-1\r\n");
+                                        }
+                                        else {
+                                            String value = sonuc.getValue();
+                                            out.print("$" + value.length() + "\r\n" + value + "\r\n");
+                                        }
                                     }
                                 }
+
 
                             }
                         } else if (parcalar[0].equalsIgnoreCase("PING")) {
@@ -86,7 +97,10 @@ public class ClientHandler implements Runnable {
                             else{
                                 String key = parcalar[1];
 
-                                CacheEntry sonuc = veriTabani.compute(key, (k, oldValue)
+                                AtomicLong sayac = sayaclar.computeIfAbsent(key,k-> new AtomicLong(0));
+                                long yeniDeger = sayac.incrementAndGet();
+                                out.print(":" + yeniDeger + "\r\n");
+                                /* CacheEntry sonuc = veriTabani.compute(key, (k, oldValue)
                                 -> {
                                     if(oldValue == null || oldValue.isExpired()){
                                     return new CacheEntry("1",null);
@@ -97,7 +111,7 @@ public class ClientHandler implements Runnable {
                                     return new CacheEntry(String.valueOf(newNumber), oldValue.getExpireAt());
                                 }});
 
-                                    out.print(":" + sonuc.getValue() + "\r\n");
+                                    out.print(":" + sonuc.getValue() + "\r\n"); */
                             }
                         }
                         else if (parcalar[0].equalsIgnoreCase("EXPIRE")){
